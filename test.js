@@ -81,7 +81,7 @@ describe('parseLength', () => {
 describe('POST /api/generate-credentials', () => {
   it('responde 200 con usuario y contraseña por defecto', async () => {
     const res = await fetch(`${getBaseUrl()}/api/generate-credentials`, {
-      method: 'POST',
+      method: 'GET',
     });
     assert.strictEqual(res.status, 200);
     assert.match(res.headers.get('content-type'), /application\/json/);
@@ -98,7 +98,7 @@ describe('POST /api/generate-credentials', () => {
   it('acepta longitudes personalizadas', async () => {
     const res = await fetch(
       `${getBaseUrl()}/api/generate-credentials?passwordLength=30&usernameLength=15`,
-      { method: 'POST' }
+      { method: 'GET' }
     );
     assert.strictEqual(res.status, 200);
     const body = await res.json();
@@ -111,7 +111,7 @@ describe('POST /api/generate-credentials', () => {
   it('rechaza passwordLength fuera de rango', async () => {
     const res = await fetch(
       `${getBaseUrl()}/api/generate-credentials?passwordLength=3`,
-      { method: 'POST' }
+      { method: 'GET' }
     );
     assert.strictEqual(res.status, 400);
     const body = await res.json();
@@ -121,7 +121,7 @@ describe('POST /api/generate-credentials', () => {
   it('rechaza usernameLength fuera de rango', async () => {
     const res = await fetch(
       `${getBaseUrl()}/api/generate-credentials?usernameLength=2`,
-      { method: 'POST' }
+      { method: 'GET' }
     );
     assert.strictEqual(res.status, 400);
     const body = await res.json();
@@ -131,14 +131,14 @@ describe('POST /api/generate-credentials', () => {
   it('rechaza valores no numericos', async () => {
     const res = await fetch(
       `${getBaseUrl()}/api/generate-credentials?passwordLength=abc`,
-      { method: 'POST' }
+      { method: 'GET' }
     );
     assert.strictEqual(res.status, 400);
   });
 
   it('genera valores diferentes en cada peticion', async () => {
-    const res1 = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'POST' });
-    const res2 = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'POST' });
+    const res1 = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'GET' });
+    const res2 = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'GET' });
     const data1 = await res1.json();
     const data2 = await res2.json();
     assert.notStrictEqual(data1.password, data2.password);
@@ -149,9 +149,9 @@ describe('POST /api/generate-credentials', () => {
 // TESTS DE INTEGRACION - ENDPOINTS INDIVIDUALES
 // =============================================
 
-describe('POST /api/generate-password', () => {
+describe('GET /api/generate-password', () => {
   it('responde 200 con contraseña de 20 caracteres por defecto', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-password`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-password`);
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     assert.strictEqual(body.password.length, 20);
@@ -159,21 +159,21 @@ describe('POST /api/generate-password', () => {
   });
 
   it('acepta longitud personalizada', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-password?length=32`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-password?length=32`);
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     assert.strictEqual(body.password.length, 32);
   });
 
   it('rechaza longitud invalida', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-password?length=5`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-password?length=5`);
     assert.strictEqual(res.status, 400);
   });
 });
 
-describe('POST /api/generate-username', () => {
+describe('GET /api/generate-username', () => {
   it('responde 200 con usuario de 10 caracteres por defecto', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-username`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-username`);
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     assert.strictEqual(body.username.length, 10);
@@ -181,14 +181,14 @@ describe('POST /api/generate-username', () => {
   });
 
   it('acepta longitud personalizada', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-username?length=25`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-username?length=25`);
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     assert.strictEqual(body.username.length, 25);
   });
 
   it('rechaza longitud invalida', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-username?length=2`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-username?length=2`);
     assert.strictEqual(res.status, 400);
   });
 });
@@ -235,17 +235,17 @@ describe('Archivos estaticos', () => {
 
 describe('Cabeceras de seguridad', () => {
   it('incluye X-Content-Type-Options', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`);
     assert.strictEqual(res.headers.get('x-content-type-options'), 'nosniff');
   });
 
   it('incluye X-Frame-Options', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`);
     assert.strictEqual(res.headers.get('x-frame-options'), 'DENY');
   });
 
   it('incluye Content-Security-Policy sin unsafe-inline', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`);
     const csp = res.headers.get('content-security-policy');
     assert.ok(csp);
     assert.ok(csp.includes("default-src 'self'"));
@@ -253,13 +253,19 @@ describe('Cabeceras de seguridad', () => {
     assert.ok(!csp.includes('unsafe-inline'));
   });
 
+  it('no incluye X-XSS-Protection', async () => {
+    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`);
+    const xss = res.headers.get('x-xss-protection');
+    assert.ok(!xss || xss === '0');
+  });
+
   it('incluye Referrer-Policy', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`);
     assert.strictEqual(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   });
 
   it('incluye Permissions-Policy', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`);
     const pp = res.headers.get('permissions-policy');
     assert.ok(pp);
     assert.ok(pp.includes('camera=()'));
@@ -272,13 +278,13 @@ describe('Cabeceras de seguridad', () => {
 
 describe('CORS', () => {
   it('no incluye Access-Control headers sin origin', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'POST' });
+    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`);
     assert.strictEqual(res.headers.get('access-control-allow-origin'), null);
   });
 
   it('rechaza origins no permitidos', async () => {
     const res = await fetch(`${getBaseUrl()}/api/generate-credentials`, {
-      method: 'POST',
+      method: 'GET',
       headers: { 'Origin': 'https://malicious-site.com' },
     });
     assert.strictEqual(res.headers.get('access-control-allow-origin'), null);
@@ -297,8 +303,8 @@ describe('CORS', () => {
 // =============================================
 
 describe('Metodos HTTP', () => {
-  it('GET a /api/generate-credentials retorna 404', async () => {
-    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`);
+  it('POST a /api/generate-credentials retorna 404', async () => {
+    const res = await fetch(`${getBaseUrl()}/api/generate-credentials`, { method: 'POST' });
     assert.strictEqual(res.status, 404);
   });
 });

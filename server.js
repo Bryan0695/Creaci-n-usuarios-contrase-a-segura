@@ -1,7 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
-const { exec } = require('child_process');
+const { execFile } = require('child_process');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -11,7 +11,6 @@ const HOST = process.env.HOST || '127.0.0.1';
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader(
@@ -28,7 +27,7 @@ app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (origin && ALLOWED_ORIGINS.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     res.setHeader('Access-Control-Max-Age', '86400');
   }
@@ -54,7 +53,8 @@ app.use('/api/', (req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
     const duration = Date.now() - start;
-    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${duration}ms`);
+    const ip = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${duration}ms ip=${ip}`);
   });
   next();
 });
@@ -96,7 +96,7 @@ function parseLength(value, min, max, defaultVal) {
 }
 
 // --- Endpoint unificado ---
-app.post('/api/generate-credentials', (req, res) => {
+app.get('/api/generate-credentials', (req, res) => {
   try {
     const passLength = parseLength(req.query.passwordLength, PASSWORD_MIN, PASSWORD_MAX, PASSWORD_DEFAULT);
     const userLength = parseLength(req.query.usernameLength, USERNAME_MIN, USERNAME_MAX, USERNAME_DEFAULT);
@@ -118,7 +118,7 @@ app.post('/api/generate-credentials', (req, res) => {
 });
 
 // --- Endpoints individuales ---
-app.post('/api/generate-password', (req, res) => {
+app.get('/api/generate-password', (req, res) => {
   try {
     const length = parseLength(req.query.length, PASSWORD_MIN, PASSWORD_MAX, PASSWORD_DEFAULT);
     if (length === null) {
@@ -132,7 +132,7 @@ app.post('/api/generate-password', (req, res) => {
   }
 });
 
-app.post('/api/generate-username', (req, res) => {
+app.get('/api/generate-username', (req, res) => {
   try {
     const length = parseLength(req.query.length, USERNAME_MIN, USERNAME_MAX, USERNAME_DEFAULT);
     if (length === null) {
@@ -166,10 +166,11 @@ if (require.main === module) {
     console.log(`API corriendo en ${url}`);
 
     // Abrir navegador automaticamente
-    const cmd = process.platform === 'win32' ? `start ${url}`
-      : process.platform === 'darwin' ? `open ${url}`
-      : `xdg-open ${url}`;
-    exec(cmd, (err) => {
+    const [bin, args] =
+      process.platform === 'win32'  ? ['cmd',      ['/c', 'start', url]] :
+      process.platform === 'darwin' ? ['open',     [url]] :
+                                      ['xdg-open', [url]];
+    execFile(bin, args, (err) => {
       if (err) console.error('No se pudo abrir el navegador:', err.message);
     });
   });

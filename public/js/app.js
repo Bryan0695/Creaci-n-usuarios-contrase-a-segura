@@ -17,9 +17,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
         try {
             var url = '/api/generate-credentials?passwordLength=' + passLen + '&usernameLength=' + userLen;
-            var response = await fetch(url, { method: 'POST' });
+            var response = await fetch(url);
 
             if (!response.ok) {
+                if (response.status === 429) {
+                    throw new Error('Límite de solicitudes alcanzado. Espera 15 minutos.');
+                }
                 var errData = await response.json().catch(function () { return {}; });
                 throw new Error(errData.error || 'Error del servidor: ' + response.status);
             }
